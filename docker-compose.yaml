@@ -1,0 +1,54 @@
+services:
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:main  
+    container_name: open-webui
+    ports:
+      - "3000:8080"
+    volumes:
+      - ./data/openwebui:/app/backend/data
+    # environment:
+    #   - OPENAI_API_BASE_URL=http://pipelines:9099
+    #   - OPENAI_API_KEY=${PIPELINES_API_KEY}
+    #   - WEBUI_SECRET_KEY=${WEBUI_SECRET_KEY}
+    depends_on:
+      - pipelines
+      - postgres
+    restart: unless-stopped
+
+  pipelines:
+    build:                                       
+      context: ./pipelines
+      dockerfile: Dockerfile
+    container_name: pipelines
+    ports:
+      - "9099:9099"
+    volumes:
+      - ./pipelines/app:/app/app                 
+    environment:
+      # - PIPELINES_API_KEY=${PIPELINES_API_KEY}
+      - MWS_GPT_KEY=${MWS_GPT_KEY}
+      - MWS_BASE_URL=${MWS_BASE_URL}
+      # - DATABASE_URL=postgresql://postgres:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: postgres
+    ports:
+      - "5433:5432"
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+      # - ./infra/sql/init.sql:/docker-entrypoint-initdb.d/init.sql
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_DB=${POSTGRES_DB}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped

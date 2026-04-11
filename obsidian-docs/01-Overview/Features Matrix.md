@@ -1,39 +1,43 @@
 ---
 title: Матрица фич — обязательные и дополнительные
+date: 2026-04-11
 tags: [features, matrix]
 status: draft
 ---
 
-Обязательные фичи (шаблон обязателен для заполнения при сдаче)
+> [!info]
+> Матрица используется для подготовки демонстрации и отображения статуса каждой фичи.
 
-- Мульти-модальность: текст, изображение, аудио, файлы, ссылки — статус: draft
-- Автоматический выбор модели по типу задачи — статус: draft
-- Ручной режим выбора модели — статус: draft
-- Сохранение контекста диалога и долговременная память — status: draft
-- Использование OpenWebUI как базы — status: done (план)
-- Вызовы моделей через MWS GPT — status: draft
+Обязательные (MVP)
 
-Дополнительные (бонусные)
+- Мульти-модальность (текст, голос, изображение, файлы, ссылки) — status: not-started/partial
+- Автоматический роутинг/выбор модели (router) — status: partial
+- Ручной выбор модели (UI selector + override) — status: partial
+- Short-term memory (Redis) — status: partial
+- Long-term memory (Postgres + pgvector) — status: partial
+- Вызовы моделей через MWS GPT (adapter) — status: partial
+- Интеграция с OpenWebUI (frontend hooks) — status: partial
 
-- Web-parsing / web-scraper tool-call — status: planned
-- Deep-research mode (сбор фактов и создание отчёта) — status: planned
-- Генерация презентаций / экспорт ответов — status: planned
-- Advanced image-generation + editor — status: planned
+Бонусные (stretch)
 
-Готово к показу (указать что именно)
+- Image-generation pipeline (worker + UI) — status: planned
+- Web-scraper / deep-read tool-call — status: planned
+- Deep-research multi-step pipeline (aggregation + report) — status: planned
+- Multi-turn memory editing UI — status: planned
 
-- Пока нет готовых компонентов. При заполнении пометить каждую фичу:
-  - demo-ready
-  - partially-implemented
-  - not-started
+Demo readiness checklist (как помечать)
 
-Как оценивать фичи
+- demo-ready — end-to-end протестировано локально
+- partially-implemented — часть пути автоматизирована, нужен ручной шаг
+- not-started — задача не начата
 
-- Работоспособность: работает end-to-end
-- Интеграция: выглядит как единый UX, не набор отдельных кнопок
-- Надежность: устойчивость к ошибкам и корректность памяти
+Критерии оценки фичи
+
+- End-to-end работоспособность
+- Интеграция в единый UX (не отдельные экраны)
+- Надёжность и полезность долговременной памяти
 
 Связанные заметки
 
-- [[Implementation Plan]]
-- [[Demo Checklist]]
+- [[04-Implementation/Implementation Plan]]
+- [[07-Testing-QA/Demo Checklist]]
