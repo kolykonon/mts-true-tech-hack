@@ -1,0 +1,90 @@
+import os
+
+from dotenv import load_dotenv
+from pydantic_settings import BaseSettings
+
+load_dotenv()
+
+
+class DBSettings(BaseSettings):
+    """
+    Класс настроек Postgres и Redis
+    """
+
+    PG_HOST: str = os.getenv("POSTGRES_HOST")
+    PG_PORT: str = os.getenv("POSTGRES_PORT")
+    PG_USER: str = os.getenv("POSTGRES_USER")
+    PG_PASSWORD: str = os.getenv("POSTGRES_PASSWORD")
+    PG_DB: str = os.getenv("POSTGRES_DB")
+
+    REDIS_HOST: str = os.getenv("REDIS_HOST")
+    REDIS_PORT: str = os.getenv("REDIS_PORT")
+    REDIS_USER: str = os.getenv("REDIS_USER")
+    REDIS_PASSWORD: str = os.getenv("REDIS_PASSWORD")
+    REDIS_DB: str = os.getenv("REDIS_DB")
+
+    @property
+    def pg_url(self):
+        return f"{self.PG_USER}:{self.PG_PASSWORD}@{self.PG_HOST}:{self.PG_PORT}/{self.PG_DB}"
+
+    @property
+    def redis_url(self):
+        return f"{self.REDIS_USER}:{self.REDIS_PASSWORD}@{self.REDIS_HOST}:{self.REDIS_PORT}/{self.REDIS_DB}"
+
+
+class MWSSettings(BaseSettings):
+    """
+    Класс настроек моделей для задач
+    """
+
+    LLM_MODEL: str = "mws-gpt-4o"
+    VLM_MODEL: str = "mws-gpt-4o-vision"
+    IMAGE_GEN_MODEL: str = "mws-dall-e-3"
+    ASR_MODEL: str = "mws-whisper-large"
+    TTS_MODEL: str = "mws-tts-1"
+    EMBEDDING_MODEL: str = "mws-text-embedding-3-large"
+
+
+class MemorySettings(BaseSettings):
+    """
+    Класс настроек памяти
+    """
+
+    MEMORY_MAX_TOKENS: int = 400
+    MEMORY_THRESHOLD: int = 20
+    VECTOR_DB_PATH: str = ...
+
+
+class FileSettings(BaseSettings):
+    """
+    Класс настроек обработки файлов
+    """
+
+    MAX_FILE_SIZE: int = 50  # MB
+    ALLOWED_EXTENSIONS: list[str] = [
+        "pdf",
+        "txt",
+        "docx",
+        "xlsx",
+        "csv",
+        "png",
+        "jpg",
+        "jpeg",
+        "webp",
+        "mp3",
+        "wav",
+    ]
+
+
+class Settings(BaseSettings):
+    """
+    Общий класс настроек
+    """
+
+    DB_SETTINGS = DBSettings()
+    MWS_SETTINGS = MWSSettings()
+    MEMORY_SETTINGS = MemorySettings()
+    FILE_SETTINGS = FileSettings()
+
+
+settings = Settings()
