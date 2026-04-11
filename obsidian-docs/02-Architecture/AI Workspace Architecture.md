@@ -17,81 +17,60 @@ status: draft
 
 Структура репозитория
 ```
-ai-workspace/
-
+aai-workspace/
+│
 ├── docker-compose.yml
 ├── .env
 ├── .env.example
 ├── README.md
 │
-├── pipelines/                        
+│
+├── pipelines/
+│   ├── Dockerfile
+│   ├── pyproject.toml
+│   ├── poetry.lock
 │   │
-│   ├── Dockerfile                   
-│   ├── pyproject.toml               
-│   ├── poetry.lock                  
-│   │
-│   ├── app/                     
-│   │   ├── __init__.py
-│   │   │
-│   │   ├── router/
-│   │   │   └── router_pipeline.py
-│   │   │
-│   │   ├── memory/
-│   │   │   ├── memory_pipeline.py
-│   │   │   └── memory_store.py
-│   │   │
-│   │   ├── research/
-│   │   │   └── deep_research_pipeline.py
-│   │   │
-│   │   └── utils/
-│   │       ├── mws_client.py
-│   │       ├── asr_client.py
-│   │       ├── web_search.py
-│   │       ├── scraper.py
-│   │       └── db/
-│   │           ├── client.py
-│   │           ├── memory_repo.py
-│   │           ├── sessions_repo.py
-│   │           └── vector_repo.py
-│   │
-│   └── tests/                     
+│   └── app/
 │       ├── __init__.py
-│       ├── test_router.py
-│       ├── test_memory.py
-│       └── test_vector_repo.py
+│       ├── main.py                   # FastAPI app + роутеры
+│       ├── config.py                 # pydantic-settings
+│       │
+│       ├── api/                      # HTTP эндпоинты
+│       │   ├── __init__.py
+│       │   ├── chat.py               # POST /v1/chat/completions
+│       │   ├── models.py             # GET  /v1/models
+│       │   └── tool_server.py        # POST /tools/search
+│       │                             # POST /tools/scrape
+│       │
+│       ├── core/                     # Бизнес-логика
+│       │   ├── __init__.py
+│       │   ├── router.py             # detect_task, pick_model
+│       │   ├── memory.py             # load/inject/save memory
+│       │   └── research.py           # deep research pipeline
+│       │
+│       └── services/                 # Адаптеры к внешним сервисам
+│           ├── __init__.py
+│           ├── mws_client.py         # MWS GPT API
+│           ├── web_search.py         # DuckDuckGo
+│           ├── scraper.py            # BeautifulSoup
+│           ├── asr_client.py         # Whisper / ASR
+│           └── db/
+│               ├── __init__.py
+│               ├── client.py         # Connection pool (postgres или qdrant)
+│               ├── memory_repo.py    # Обычные данные (postgres)
+│               └── vector_repo.py    # Векторный поиск 
 │
-├── tools/
-│   ├── web_search_tool.py
-│   ├── web_scraper_tool.py
-│   ├── memory_tool.py
-│   └── image_gen_tool.py
-│
-├── functions/
-│   └── mws_manifold.py
 │
 ├── infra/
 │   └── sql/
 │       └── init.sql
 │
-├── config/
-│   └── modelfiles/
-│       ├── router_system_prompt.txt
-│       ├── assistant_system_prompt.txt
-│       └── research_system_prompt.txt
+├── scripts/
+│   └── seed_demo.py                  # Авто-регистрация Tool Server в OpenWebUI
 │
-├── data/
-│   ├── openwebui/
-│   └── postgres/
-│
+├── data/                             
 ├── docs/
-│   ├── architecture.md
-│   ├── features.md
-│   └── demo_scenario.md
-│
-└── scripts/
-    ├── install_pipelines.sh
-    ├── install_tools.sh
-    └── seed_models.sh
+└── .gitignore
 ```
 
 Компоненты и зоны ответственности
