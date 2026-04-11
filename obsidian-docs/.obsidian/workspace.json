@@ -11,10 +11,14 @@
             "id": "ae8ce39a3772ba31",
             "type": "leaf",
             "state": {
-              "type": "empty",
-              "state": {},
+              "type": "markdown",
+              "state": {
+                "file": "02-Architecture/AI Workspace Architecture.md",
+                "mode": "source",
+                "source": false
+              },
               "icon": "lucide-file",
-              "title": "Новая вкладка"
+              "title": "AI Workspace Architecture"
             }
           }
         ]
@@ -181,6 +185,9 @@
   },
   "active": "ae8ce39a3772ba31",
   "lastOpenFiles": [
+    "02-Architecture/OpenWebUI Integration.md",
+    "02-Architecture/Architecture.md",
+    "02-Architecture/AI Workspace Architecture.md",
     "Implementation Plan.md",
     "OpenWebUI Integration.md",
     "Project Overview.md",
@@ -189,7 +196,6 @@
     "07-Testing-QA/Testing and QA.md",
     "06-Security/Security and Privacy.md",
     "03-Requirements/Requirements.md",
-    "02-Architecture/OpenWebUI Integration.md",
     "05-DevOps/Deployment and Runbook.md",
     "04-Implementation/Implementation Plan.md",
     "04-Implementation/Contributing.md",
@@ -203,8 +209,6 @@
     "04-Implementation",
     "03-Requirements",
     "01-Overview",
-    "02-Architecture/Architecture.md",
-    "02-Architecture/AI Workspace Architecture.md",
     "02-Architecture",
     "AI Workspace Architecture.md",
     "01_Architecure/Architecture.md",

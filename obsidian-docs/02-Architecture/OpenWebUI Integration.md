@@ -1,79 +1,60 @@
 ---
 title: Интеграция с OpenWebUI
+date: 2026-04-11
 tags: [integration, openwebui]
 status: draft
 ---
 
 Цель
 
-Подробно описать, как использовать OpenWebUI (или его форк) как базу интерфейса и как интегрировать наш роутер, Model Gateway (MWS GPT), memory и дополнительные инструменты.
+Пошаговая инструкция по использованию OpenWebUI (или форка) как фронтенда и интеграции его с Orchestrator (pipelines), Model Gateway (MWS GPT) и памятью (Postgres+pgvector).
 
-1) Структура форка OpenWebUI
+> [!info]
+> Предпочтительный подход — оставить OpenWebUI как внешний frontend и интегрировать его через HTTP/WS-контракты с Orchestrator в вашем репо. Форк нужен только при изменениях в UI, которые нельзя сделать через плагины.
 
-- UI-папка: компоненты чата, панели, attachment handlers
-- Backend: API-эндпоинты для отправки/получения сообщений
-- Плагины: места для подключения новых инструментов и моделей
+Точки расширения
 
-2) Точки расширения и патчи
+- UI
+  - Input modes: text / voice / file / image / link
+  - Manual model selector (override) + selected-model indicator
+  - Source-of-truth view (показывать, какие факты/источники использованы)
+- Backend
+  - Новый endpoint: POST /api/orchestrator
+  - Proxy option: OpenWebUI backend может проксировать запросы, чтобы скрыть MWS ключи
+- Functions / Plugins
+  - Register tools (web-search, scraper, image-gen) в UI через functions/
 
-- UI hooks
-  - Добавить input-панель с режимами: текст/голос/файл/картинка
-  - Компонент ручного выбора модели (select)
-  - Индикатор автоматического выбора модели
-- Backend hooks
-  - Перехват исходящих сообщений -> Preprocessing -> Router
-  - Новый endpoint /api/orchestrator -> принимает обогащённые запросы и управляет execution flow
-- Persistence
-  - Использовать существующие механизмы сохранения чата, расширив модель данных для хранения memory-фактов и metadata
+Контракт Orchestrator (рекомендуемый)
 
-3) Как работает Orchestrator внутри OpenWebUI
+- POST /api/orchestrator
+  - payload: {
+      user_id: string,
+      session_id: string,
+      input_type: enum(text|voice|image|file|link),
+      content: object,
+      manual_model?: string,
+      metadata?: object
+    }
+  - response: {
+      reply: string,
+      blocks: [{type: string, data: object}],
+      tool_calls: array,
+      debug: { selected_model: string, reason: string }
+    }
 
-- Вход: raw input + user metadata
-- Preprocessors вызываются по типу входа
-- Router -> решает модель/инструмент и собирает контекст
-- Model Gateway (MWS GPT) вызывается с цепочкой инструкций и tool-calls
-- Результат обрабатывается и возвращается в UI
+Интеграционные паттерны
 
-4) Пошаговая интеграция (микро-итерации)
+- Direct frontend → Orchestrator (CORS + bearer auth) — быстро для dev/demo
+- Backend proxy (recommended for demo/prod) — OpenWebUI backend forwards requests to Orchestrator and injects auth
+- Event/WS for streaming — WebSocket/SSE for token streaming and long-running job updates
 
-A. Подготовка
-- Форкнуть OpenWebUI
-- Убедиться, что локальная dev-версии работает
+Отладка и demo
 
-B. Добавить Orchestrator сервис
-- Создать новый Python/Node сервис в репо или как модуль backend
-- Экспортировать endpoint /api/orchestrator
-
-C. UI изменения
-- Добавить кнопки/режимы ввода
-- Добавить feed для отображения tool-calls и источников ответа
-
-D. Подключение MWS GPT
-- Создать адаптер для вызовов MWS GPT (с поддержкой tool-calls)
-- Конфиг: API key через env vars
-
-E. Память и хранение
-- Подключить Redis + векторную БД
-- Миграция схемы чата (метаданные, ссылки на facts)
-
-5) Примеры вызовов и контрактов
-
-- /api/orchestrator POST
-  - payload: { user_id, input_type, content, session_id, manual_model (opt) }
-  - response: { reply, tool_calls:[], debug: { selected_model, reasoning }}
-
-6) Советы по отладке
-
-- Логирование router decisions
-- Включить детальный debug output для demo
-- Фичи флага (feature flags) для переключения автоматики
-
-7) Рекомендации по демонстрации
-
-- Подготовить demo-данные: 1) голосовой вопрос 2) файл PDF 3) изображение 4) web-link
-- Включить видимость source-of-truth (откуда пришёл ответ)
+- Логировать решения роутера и использованные факты
+- Для demo включить подробный debug mode и показать источник ответа и top-K facts
 
 Связанные заметки
 
-- [[Architecture]]
-- [[Implementation Plan]]
+- [[02-Architecture/AI Workspace Architecture]]
+- [[04-Implementation/Implementation Plan]]
+- [[07-Testing-QA/Demo Checklist]]
