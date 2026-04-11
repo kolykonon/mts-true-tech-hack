@@ -11,14 +11,10 @@
             "id": "ae8ce39a3772ba31",
             "type": "leaf",
             "state": {
-              "type": "markdown",
-              "state": {
-                "file": "AI Workspace Architecture.md",
-                "mode": "source",
-                "source": false
-              },
+              "type": "empty",
+              "state": {},
               "icon": "lucide-file",
-              "title": "AI Workspace Architecture"
+              "title": "Новая вкладка"
             }
           }
         ]
@@ -185,18 +181,41 @@
   },
   "active": "ae8ce39a3772ba31",
   "lastOpenFiles": [
-    "Project Overview.md",
-    "AI Workspace Architecture.md",
-    "OpenWebUI Integration.md",
     "Implementation Plan.md",
+    "OpenWebUI Integration.md",
+    "Project Overview.md",
+    "00_INDEX.md",
+    "07-Testing-QA/Demo Checklist.md",
+    "07-Testing-QA/Testing and QA.md",
+    "06-Security/Security and Privacy.md",
+    "03-Requirements/Requirements.md",
+    "02-Architecture/OpenWebUI Integration.md",
+    "05-DevOps/Deployment and Runbook.md",
+    "04-Implementation/Implementation Plan.md",
+    "04-Implementation/Contributing.md",
+    "01-Overview/Features Matrix.md",
+    "01-Overview/Project Overview.md",
+    "09-Extras",
+    "08-Templates",
+    "07-Testing-QA",
+    "06-Security",
+    "05-DevOps",
+    "04-Implementation",
+    "03-Requirements",
+    "01-Overview",
+    "02-Architecture/Architecture.md",
+    "02-Architecture/AI Workspace Architecture.md",
+    "02-Architecture",
+    "AI Workspace Architecture.md",
+    "01_Architecure/Architecture.md",
+    "01_Architecure/AI Workspace Architecture.md",
+    "01_Architecure",
     "Architecture.md",
     "Security and Privacy.md",
     "Testing and QA.md",
     "Requirements.md",
     "Features Matrix.md",
     "Deployment and Runbook.md",
-    "Demo Checklist.md",
-    "Contributing.md",
-    "OpenWebUI-MWS-Hackathon-Documentation.md"
+    "Demo Checklist.md"
   ]
 }
