@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "Security and Privacy.md",
+                "file": "AI Workspace Architecture.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "Security and Privacy"
+              "title": "AI Workspace Architecture"
             }
           }
         ]
@@ -185,16 +185,17 @@
   },
   "active": "ae8ce39a3772ba31",
   "lastOpenFiles": [
-    "Testing and QA.md",
-    "Security and Privacy.md",
-    "Requirements.md",
     "Project Overview.md",
+    "AI Workspace Architecture.md",
     "OpenWebUI Integration.md",
     "Implementation Plan.md",
+    "Architecture.md",
+    "Security and Privacy.md",
+    "Testing and QA.md",
+    "Requirements.md",
     "Features Matrix.md",
     "Deployment and Runbook.md",
     "Demo Checklist.md",
-    "Architecture.md",
     "Contributing.md",
     "OpenWebUI-MWS-Hackathon-Documentation.md"
   ]
