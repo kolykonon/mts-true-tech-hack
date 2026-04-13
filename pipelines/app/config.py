@@ -23,6 +23,10 @@ class DBSettings(BaseSettings):
     REDIS_PASSWORD: str = os.getenv("REDIS_PASSWORD")
     REDIS_DB: str = os.getenv("REDIS_DB")
 
+    QDRANT_URL: str = os.getenv("QDRANT_URL")
+    QDRANT_PORT: str = os.getenv("QDRANT_PORT")
+    QDRANT_COLLECTION: str = "user_memory"
+
     @property
     def pg_url(self):
         return f"{self.PG_USER}:{self.PG_PASSWORD}@{self.PG_HOST}:{self.PG_PORT}/{self.PG_DB}"
