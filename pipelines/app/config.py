@@ -41,6 +41,9 @@ class MWSSettings(BaseSettings):
     Класс настроек моделей для задач
     """
 
+    MWS_BASE_URL: str = "https://api.gpt.mws.ru/v1"
+    MWS_API_KEY: str = os.getenv("MWS_API_KEY")
+
     LLM_MODEL: str = "mws-gpt-4o"
     VLM_MODEL: str = "mws-gpt-4o-vision"
     IMAGE_GEN_MODEL: str = "mws-dall-e-3"
@@ -56,7 +59,7 @@ class MemorySettings(BaseSettings):
 
     MEMORY_MAX_TOKENS: int = 400
     MEMORY_THRESHOLD: int = 20
-    VECTOR_DB_PATH: str = ...
+    VECTOR_DB_PATH: str = "vector"
 
 
 class FileSettings(BaseSettings):
@@ -85,10 +88,10 @@ class Settings(BaseSettings):
     Общий класс настроек
     """
 
-    DB_SETTINGS = DBSettings()
-    MWS_SETTINGS = MWSSettings()
-    MEMORY_SETTINGS = MemorySettings()
-    FILE_SETTINGS = FileSettings()
+    DB_SETTINGS: DBSettings = DBSettings()
+    MWS_SETTINGS: MWSSettings = MWSSettings()
+    MEMORY_SETTINGS: MemorySettings = MemorySettings()
+    FILE_SETTINGS: FileSettings = FileSettings()
 
 
 settings = Settings()
