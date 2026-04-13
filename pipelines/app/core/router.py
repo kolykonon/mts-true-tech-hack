@@ -1,6 +1,12 @@
-from typing import Any
+from __future__ import annotations
+
+from dataclasses import dataclass
+from enum import Enum
+from typing import Any, Literal
 import re
+
 from app.config import settings
+
 
 _IMAGE_GEN_PATTERNS = [
     r"\bнарисуй\b",
@@ -20,32 +26,42 @@ _IMAGE_EDIT_PATTERNS = [
     r"\bулучши\b", r"\bретуш\b",
 ]
 
-class Router:
-    """Роутер. Автоматически распознает типы входящих запросов и направляет их в соответствующие модели"""
 
-    def _get_messages(body: dict[str, Any]) -> list[dict[str, str]]:
-        """Преобразует входящий запрос в формат сообщений для MWS GPT."""
-        msgs = body.get("messages") or []
-        return msgs
-    
+class TaskType(str, Enum):
+    MANUAL = "manual"
+    TEXT = "text"
+    VISION = "vision"
+    IMAGE_GEN = "image_gen"
+    IMAGE_EDIT = "image_edit"
+
+
+@dataclass(frozen=True)
+class RouteDecision:
+    task: TaskType
+    model: str
+
+
+class Router:
+    """Определяет тип задачи и выбирает (handler, model)."""
+
+    def __init__(self) -> None:
+        self._re_image_gen = [re.compile(p, re.IGNORECASE) for p in _IMAGE_GEN_PATTERNS]
+        self._re_image_edit = [re.compile(p, re.IGNORECASE) for p in _IMAGE_EDIT_PATTERNS]
+
     def _last_user_message(self, messages: list[dict[str, Any]]) -> dict[str, Any] | None:
         for m in reversed(messages):
             if m.get("role") == "user":
                 return m
         return None
-    
-    def _extract_text_from_user_message(self, user_msg: dict[str, Any]) -> str:
-        """
-        Для image_gen intent нам нужен текст.
-        Для мультимодального content[] берём text-парт(ы).
-        """
+
+    def _extract_text(self, user_msg: dict[str, Any]) -> str:
         c = user_msg.get("content")
 
         if isinstance(c, str):
             return c
 
         if isinstance(c, list):
-            parts = []
+            parts: list[str] = []
             for p in c:
                 if not isinstance(p, dict):
                     continue
@@ -57,44 +73,48 @@ class Router:
 
         return ""
 
-    def _has_image(self, messages: list[dict[str, Any]]) -> bool:
-        user_msg = self._last_user_message(messages)
-        if not user_msg:
-            return False
-
+    def _has_image_url(self, user_msg: dict[str, Any]) -> bool:
         c = user_msg.get("content")
         if not isinstance(c, list):
             return False
+        return any(isinstance(p, dict) and p.get("type") == "image_url" for p in c)
 
-        for p in c:
-            if not isinstance(p, dict):
-                continue
-            if p.get("type") == "image_url":
-                return True
-        return False
+    def _match_any(self, text: str, patterns: list[re.Pattern[str]]) -> bool:
+        return any(p.search(text) for p in patterns)
 
-    def _is_image_gen_intent(self, text: str) -> bool:
-        t = text.lower()
-        return any(re.search(p, t) for p in _IMAGE_GEN_PATTERNS)
-    
-    def decide(self, body: dict[str, Any]) -> str:
+    def decide(self, body: dict[str, Any]) -> RouteDecision:
         requested_model = body.get("model") or "router"
-        messages = body.get("messages") or []
+        messages: list[dict[str, Any]] = body.get("messages") or []
 
         if requested_model != "router":
-            return requested_model
-        
-        user_msg = self._last_user_msg(messages) or {}
+            return RouteDecision(
+                task=TaskType.MANUAL,
+                model=str(requested_model),
+            )
+
+        user_msg = self._last_user_message(messages) or {}
         text = self._extract_text(user_msg)
         has_img = self._has_image_url(user_msg)
-        
-        if self._has_img and self._match_any(text, _IMAGE_EDIT_PATTERNS):
-            return settings.MWS_SETTINGS.MWS_SETTINGS.IMAGE_GEN_MODEL
-        
-        if self._has_img:
-            return settings.MWS_SETTINGS.VLM_MODEL
-        
-        if self._match_any(text, _IMAGE_GEN_PATTERNS):
-            return settings.MWS_SETTINGS.IMAGE_GEN_MODEL
-        
-        return settings.MWS_SETTINGS.LLM_MODEL
+
+        if has_img and self._match_any(text, self._re_image_edit):
+            return RouteDecision(
+                task=TaskType.IMAGE_EDIT,
+                model=settings.MWS_SETTINGS.IMAGE_GEN_MODEL,
+            )
+
+        if has_img:
+            return RouteDecision(
+                task=TaskType.VISION,
+                model=settings.MWS_SETTINGS.VLM_MODEL,
+            )
+
+        if text and self._match_any(text, self._re_image_gen):
+            return RouteDecision(
+                task=TaskType.IMAGE_GEN,
+                model=settings.MWS_SETTINGS.IMAGE_GEN_MODEL,
+            )
+
+        return RouteDecision(
+            task=TaskType.TEXT,
+            model=settings.MWS_SETTINGS.LLM_MODEL,
+        )
