@@ -1,6 +1,7 @@
-from typing import Any
 import re
-from app.config import settings
+from typing import Any, AnyStr
+
+from app.core.config import settings
 
 _IMAGE_GEN_PATTERNS = [
     r"\bнарисуй\b",
@@ -13,28 +14,41 @@ _IMAGE_GEN_PATTERNS = [
 ]
 
 _IMAGE_EDIT_PATTERNS = [
-    r"\bизмени\b", r"\bотредактируй\b", r"\bподправь\b",
-    r"\bубери\b", r"\bудали\b", r"\bзамени\b", r"\bпоменяй\b",
-    r"\bдобавь\b", r"\bсделай\s+фон\b", r"\bперекрась\b",
-    r"\bсделай\s+в\s+стиле\b", r"\bсохрани\s+стиль\b",
-    r"\bулучши\b", r"\bретуш\b",
+    r"\bизмени\b",
+    r"\bотредактируй\b",
+    r"\bподправь\b",
+    r"\bубери\b",
+    r"\bудали\b",
+    r"\bзамени\b",
+    r"\bпоменяй\b",
+    r"\bдобавь\b",
+    r"\bсделай\s+фон\b",
+    r"\bперекрась\b",
+    r"\bсделай\s+в\s+стиле\b",
+    r"\bсохрани\s+стиль\b",
+    r"\bулучши\b",
+    r"\bретуш\b",
 ]
+
 
 class Router:
     """Роутер. Автоматически распознает типы входящих запросов и направляет их в соответствующие модели"""
 
+    @staticmethod
     def _get_messages(body: dict[str, Any]) -> list[dict[str, str]]:
         """Преобразует входящий запрос в формат сообщений для MWS GPT."""
         msgs = body.get("messages") or []
         return msgs
-    
-    def _last_user_message(self, messages: list[dict[str, Any]]) -> dict[str, Any] | None:
+
+    @staticmethod
+    def _last_user_message(messages: list[dict[str, Any]]) -> dict[str, Any] | None:
         for m in reversed(messages):
             if m.get("role") == "user":
                 return m
         return None
-    
-    def _extract_text_from_user_message(self, user_msg: dict[str, Any]) -> str:
+
+    @staticmethod
+    def _extract_text_from_user_message(user_msg: dict[str, Any]) -> str:
         """
         Для image_gen intent нам нужен текст.
         Для мультимодального content[] берём text-парт(ы).
@@ -62,39 +76,50 @@ class Router:
         if not user_msg:
             return False
 
-        c = user_msg.get("content")
-        if not isinstance(c, list):
+        content = user_msg.get("content")
+        if not isinstance(content, list):
             return False
 
-        for p in c:
-            if not isinstance(p, dict):
+        for prompt in content:
+            if not isinstance(prompt, dict):
                 continue
-            if p.get("type") == "image_url":
+            if prompt.get("type") == "image_url":
                 return True
         return False
 
-    def _is_image_gen_intent(self, text: str) -> bool:
+    @staticmethod
+    def _is_image_gen_intent(text: str) -> bool:
         t = text.lower()
         return any(re.search(p, t) for p in _IMAGE_GEN_PATTERNS)
-    
+
+    @staticmethod
+    def _match_any(text: str, patterns: list[AnyStr]) -> bool:
+        text = text.lower()
+        for p in patterns:
+            if re.search(p, text):
+                return True
+        return False
+
     def decide(self, body: dict[str, Any]) -> str:
         requested_model = body.get("model") or "router"
-        messages = body.get("messages") or []
-
+        messages = self._get_messages(body)
         if requested_model != "router":
             return requested_model
-        
-        user_msg = self._last_user_msg(messages) or {}
-        text = self._extract_text(user_msg)
-        has_img = self._has_image_url(user_msg)
-        
-        if self._has_img and self._match_any(text, _IMAGE_EDIT_PATTERNS):
-            return settings.MWS_SETTINGS.MWS_SETTINGS.IMAGE_GEN_MODEL
-        
-        if self._has_img:
+
+        user_msg = self._last_user_message(messages) or {}
+        text = self._extract_text_from_user_message(user_msg)
+        has_img = self._has_image(messages)
+
+        if has_img and self._match_any(text, _IMAGE_EDIT_PATTERNS):
+            return settings.MWS_SETTINGS.IMAGE_GEN_MODEL
+
+        if has_img:
             return settings.MWS_SETTINGS.VLM_MODEL
-        
+
         if self._match_any(text, _IMAGE_GEN_PATTERNS):
             return settings.MWS_SETTINGS.IMAGE_GEN_MODEL
-        
+
         return settings.MWS_SETTINGS.LLM_MODEL
+
+
+router = Router()
