@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import uuid
-from sqlalchemy import Boolean, String, Text, UniqueConstraint, func
+from sqlalchemy import Boolean, String, Text, UniqueConstraint, func, DateTime
 from sqlalchemy.dialects.postgresql import UUID, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -24,8 +24,9 @@ class MemoryFact(Base):
     # В БД колонка может называться metadata, но атрибут — meta (чтобы не конфликтовать)
     meta: Mapped[dict] = mapped_column("metadata", JSONB, default=dict)
 
-    created_at: Mapped[object] = mapped_column(server_default=func.now())
-    updated_at: Mapped[object] = mapped_column(server_default=func.now(), onupdate=func.now())
+    from datetime import datetime
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
     __table_args__ = (
         UniqueConstraint("user_id", "text_hash", name="uq_memory_user_text_hash"),
