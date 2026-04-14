@@ -136,6 +136,54 @@ class MWSClient:
         self.logger.debug("Запрос на получение эмбеддинга выполнен успешно")
         return embedding
 
+    async def get_embeddings(
+        self,
+        texts: list[str],
+        model: str = settings.MWS_SETTINGS.EMBEDDING_MODEL,
+    ) -> list[list[float]]:
+        """Получить эмбеддинги для списка текстов одним запросом (если поддерживается API)."""
+        if not texts:
+            return []
+
+        payload = {"model": model, "input": texts}
+        self.logger.info(
+            "Запрос на получение батч-эмбеддингов на модель %s (n=%d)",
+            model,
+            len(texts),
+        )
+        response = await self.client.post(
+            f"{settings.MWS_SETTINGS.MWS_BASE_URL}/embeddings",
+            headers=self._auth_header,
+            json=payload,
+        )
+        response.raise_for_status()
+
+        data: dict[str, Any] = response.json()
+        items = data.get("data", [])
+        if not isinstance(items, list):
+            raise RuntimeError("Invalid embeddings response: 'data' must be a list")
+
+        # OpenAI-compatible формат обычно содержит поле index.
+        # Сортируем, чтобы гарантировать соответствие исходному порядку texts.
+        try:
+            items_sorted = sorted(items, key=lambda x: int(x.get("index", 0)))
+        except Exception:
+            items_sorted = items
+
+        embeddings: list[list[float]] = []
+        for item in items_sorted:
+            emb = item.get("embedding")
+            if not isinstance(emb, list):
+                raise RuntimeError("Invalid embeddings response item: missing 'embedding'")
+            embeddings.append(emb)
+
+        if len(embeddings) != len(texts):
+            raise RuntimeError(
+                f"Embeddings count mismatch: requested={len(texts)} got={len(embeddings)}"
+            )
+
+        return embeddings
+
     async def generate_image(self, prompt: str, model: str = "qwen-image") -> bytes:
         """Генерация изображения по текстовому описанию"""
         payload = {"model": model, "prompt": prompt}

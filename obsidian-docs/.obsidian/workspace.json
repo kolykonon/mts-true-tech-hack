@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "10-Memory/Memory Services.md",
+                "file": "11-RAG/RAG-Reference.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "Memory Services"
+              "title": "RAG-Reference"
             }
           }
         ]
@@ -185,9 +185,26 @@
   },
   "active": "ae8ce39a3772ba31",
   "lastOpenFiles": [
+    "10-Memory/Memory Services.md",
+    "11-RAG/RAG-Reference.md",
+    "11-RAG/10-RAG-Reference.md",
+    "11-RAG/05-MWS-Client.md",
+    "11-RAG/00-Index.md",
+    "11-RAG/01-Architecture.md",
+    "11-RAG.md",
+    "11-RAG/06-Qdrant-Adapter.md",
+    "11-RAG/07-Parser-and-Chunker.md",
+    "11-RAG/09-Testing.md",
+    "11-RAG/08-Document-Repo-and-DB.md",
+    "11-RAG/04-Embedding-Service.md",
+    "11-RAG/03-DocumentService.md",
+    "11-RAG/02-Indexing-Flow.md",
+    "11-RAG/11-RAG.md",
+    "11-RAG",
+    "20-RAG-test-plan.md",
+    "05-DevOps/Recent Changes.md",
     "05-DevOps/CI_CD_Deployment_Runbook.md",
     "02-Architecture/AI Workspace Architecture.md",
-    "10-Memory/Memory Services.md",
     "10-Memory",
     "02-Architecture/Architecture.md",
     "02-Architecture/OpenWebUI Integration.md",
@@ -196,14 +213,6 @@
     "Implementation Plan.md",
     "OpenWebUI Integration.md",
     "Project Overview.md",
-    "00_INDEX.md",
-    "07-Testing-QA/Demo Checklist.md",
-    "07-Testing-QA/Testing and QA.md",
-    "06-Security/Security and Privacy.md",
-    "03-Requirements/Requirements.md",
-    "05-DevOps/Deployment and Runbook.md",
-    "01-Overview/Features Matrix.md",
-    "01-Overview/Project Overview.md",
     "09-Extras",
     "08-Templates",
     "07-Testing-QA",
@@ -211,15 +220,6 @@
     "05-DevOps",
     "04-Implementation",
     "03-Requirements",
-    "01-Overview",
-    "02-Architecture",
-    "AI Workspace Architecture.md",
-    "01_Architecure/Architecture.md",
-    "01_Architecure/AI Workspace Architecture.md",
-    "Architecture.md",
-    "Security and Privacy.md",
-    "Testing and QA.md",
-    "Requirements.md",
-    "Features Matrix.md"
+    "01-Overview"
   ]
 }

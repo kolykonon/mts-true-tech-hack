@@ -68,7 +68,7 @@ class MWSSettings(BaseSettings):
     IMAGE_GEN_MODEL: str = "mws-dall-e-3"
     ASR_MODEL: str = "mws-whisper-large"
     TTS_MODEL: str = "mws-tts-1"
-    EMBEDDING_MODEL: str = "mws-text-embedding-3-large"
+    EMBEDDING_MODEL: str = "bge-m3"
 
 
 class MemorySettings(BaseSettings):
@@ -79,6 +79,15 @@ class MemorySettings(BaseSettings):
     MEMORY_MAX_TOKENS: int = 400
     MEMORY_THRESHOLD: int = 20
     VECTOR_DB_PATH: str = "vector"
+
+class RAGSettings(BaseSettings):
+    """
+    Класс настроек RAG (retrieval-augmented generation)
+    """
+
+    QDRANT_DOCS_COLLECTION: str = "document_chunks"
+    CHUNK_MAX_SENTENCES: int = 5
+    CHUNK_OVERLAP_SENTENCES: int = 1
 
 
 class FileSettings(BaseSettings):
@@ -111,6 +120,7 @@ class Settings(BaseSettings):
     MWS_SETTINGS: MWSSettings = MWSSettings()
     MEMORY_SETTINGS: MemorySettings = MemorySettings()
     FILE_SETTINGS: FileSettings = FileSettings()
+    RAG_SETTINGS: RAGSettings = RAGSettings()
 
 
 settings = Settings()
