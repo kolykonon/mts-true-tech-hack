@@ -50,12 +50,10 @@ class MemoryService:
             metadata=metadata or {},
         )
 
-        # flush нужен чтобы получить fact.id (и переиспользовать как point_id)
         await session.flush()
 
         vec = await self.embedder.embed(text)
 
-        # point_id стабилен и равен факту в Postgres => нет “сирот” при дедупе
         point_id = str(fact.id)
 
         await self.vectors.upsert(
@@ -88,11 +86,9 @@ class MemoryService:
         qv = await self.embedder.embed(query)
         hits = await self.vectors.search(user_id=user_id, query_vector=qv, limit=limit)
 
-        # берём point.id в порядке релевантности
         ids_ranked: list[str] = []
         for h in hits:
             pid = str(h.id)
-            # проверяем что это UUID (и логируем, если нет)
             try:
                 uuid.UUID(pid)
                 ids_ranked.append(pid)
@@ -102,7 +98,6 @@ class MemoryService:
         facts = await self.repo.get_by_ids(session, ids_ranked)
         fact_by_id = {str(f.id): f for f in facts}
 
-        # сохраняем порядок rank
         result = [fact_by_id[i].text for i in ids_ranked if i in fact_by_id]
 
         if self.cache:

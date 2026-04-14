@@ -16,7 +16,6 @@ class QdrantStore:
         self.collection = collection
 
     async def ensure_collection(self, vector_size: int) -> None:
-        # простой способ: пробуем получить коллекцию, если нет — создаём
         try:
             await self.client.get_collection(self.collection)
         except Exception:
@@ -28,7 +27,7 @@ class QdrantStore:
     async def upsert(
         self,
         *,
-        point_id: str,              # будем использовать UUID как str
+        point_id: str,
         user_id: str,
         vector: list[float],
         payload: dict,

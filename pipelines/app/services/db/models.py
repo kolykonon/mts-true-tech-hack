@@ -21,7 +21,6 @@ class MemoryFact(Base):
 
     is_deleted: Mapped[bool] = mapped_column(Boolean, default=False)
 
-    # В БД колонка может называться metadata, но атрибут — meta (чтобы не конфликтовать)
     meta: Mapped[dict] = mapped_column("metadata", JSONB, default=dict)
 
     from datetime import datetime

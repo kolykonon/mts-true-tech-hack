@@ -24,7 +24,7 @@ class EmbeddingService:
         if self.cache:
             cached = await self.cache.get_json(self._key(text))
             if isinstance(cached, list) and cached:
-                return cached  # type: ignore[return-value]
+                return cached
 
         vec = await self.mws_client.get_embedding(text=text, model=settings.MWS_SETTINGS.EMBEDDING_MODEL)
 
