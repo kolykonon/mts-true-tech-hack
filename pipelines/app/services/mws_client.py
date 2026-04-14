@@ -4,7 +4,7 @@ from typing import Any, AsyncIterator
 
 import httpx
 
-from config import settings
+from app.config import settings
 
 logging.basicConfig(level=logging.INFO)
 
@@ -64,16 +64,15 @@ class MWSClient:
         """
 
         payload = {"model": model, "messages": [{"role": "user", "content": user_text}]}
-        async with self.client as client:
-            self.logger.info(f"Отправлен запрос на получение ответа на модель {model}")
-            response = await client.post(
-                f"{settings.MWS_BASE_URL}/chat/completions",
-                headers=self._auth_header,
-                json=payload,
-            )
-            response.raise_for_status()
-            self.logger.debug("Запрос успешно обработан")
-            return response.json()
+        self.logger.info(f"Отправлен запрос на получение ответа на модель {model}")
+        response = await self.client.post(
+            f"{settings.MWS_SETTINGS.MWS_BASE_URL}/chat/completions",
+            headers=self._auth_header,
+            json=payload,
+        )
+        response.raise_for_status()
+        self.logger.debug("Запрос успешно обработан")
+        return response.json()
 
     async def chat_completion_stream(
         self, model: str, user_text: str
@@ -103,20 +102,19 @@ class MWSClient:
             "messages": [{"role": "user", "content": user_text}],
             "stream": True,
         }
-        async with self.client as client:
-            self.logger.info(
-                f"Отправка запроса к {model} на получение стримингового ответа"
-            )
-            async with client.stream(
-                "POST",
-                f"{settings.MWS_BASE_URL}/chat/completions",
-                headers=self._auth_header,
-                json=payload,
-            ) as response:
-                response.raise_for_status()
-                self.logger.debug(f"Запрос к {model} выполнен успешно")
-                async for chunk in response.aiter_bytes():
-                    yield chunk
+        self.logger.info(
+            f"Отправка запроса к {model} на получение стримингового ответа"
+        )
+        async with self.client.stream(
+            "POST",
+            f"{settings.MWS_SETTINGS.MWS_BASE_URL}/chat/completions",
+            headers=self._auth_header,
+            json=payload,
+        ) as response:
+            response.raise_for_status()
+            self.logger.debug(f"Запрос к {model} выполнен успешно")
+            async for chunk in response.aiter_bytes():
+                yield chunk
 
     async def get_embedding(
         self, text: str, model: str = settings.MWS_SETTINGS.EMBEDDING_MODEL
@@ -125,39 +123,37 @@ class MWSClient:
 
         payload = {"model": model, "input": text}
 
-        async with self.client as client:
-            self.logger.info(f"Запрос на получение эмбеддинга на модель {model}")
-            response = await client.post(
-                f"{settings.MWS_BASE_URL}/embeddings",
-                headers=self._auth_header,
-                json=payload,
-            )
-            response.raise_for_status()
+        self.logger.info(f"Запрос на получение эмбеддинга на модель {model}")
+        response = await self.client.post(
+            f"{settings.MWS_SETTINGS.MWS_BASE_URL}/embeddings",
+            headers=self._auth_header,
+            json=payload,
+        )
+        response.raise_for_status()
 
-            data: dict[str, Any] = response.json()
-            embedding = data["data"][0]["embedding"]
-            self.logger.debug("Запрос на получение эмбеддинга выполнен успешно")
-            return embedding
+        data: dict[str, Any] = response.json()
+        embedding = data["data"][0]["embedding"]
+        self.logger.debug("Запрос на получение эмбеддинга выполнен успешно")
+        return embedding
 
     async def generate_image(self, prompt: str, model: str = "qwen-image") -> bytes:
         """Генерация изображения по текстовому описанию"""
         payload = {"model": model, "prompt": prompt}
         self.logger.info(f"Отправлен запрос на генерацию изображения к модели {model}")
-        async with self.client as client:
-            response = await client.post(
-                f"{settings.MWS_BASE_URL}/images/generations",
-                headers=self._auth_header,
-                json=payload,
-            )
-            response.raise_for_status()
+        response = await self.client.post(
+            f"{settings.MWS_SETTINGS.MWS_BASE_URL}/images/generations",
+            headers=self._auth_header,
+            json=payload,
+        )
+        response.raise_for_status()
 
-            data: dict[str, Any] = response.json()
-            image_url = data["data"][0]["url"]
+        data: dict[str, Any] = response.json()
+        image_url = data["data"][0]["url"]
 
-            image_response = await client.get(image_url)
-            image_response.raise_for_status()
-            self.logger.debug(f"Запрос выполнен успешно")
-            return image_response.content
+        image_response = await self.client.get(image_url)
+        image_response.raise_for_status()
+        self.logger.debug(f"Запрос выполнен успешно")
+        return image_response.content
 
     async def audito_transcription(
         self,
@@ -183,15 +179,17 @@ class MWSClient:
 
         files = {"file": (filename, audio_bytes, content_type)}
 
-        async with self.client as client:
-            response = await client.post(
-                f"{settings.MWS_BASE_URL}/audio/transcriptions",
-                headers=self._auth_header,
-                data=data,
-                files=files,
-            )
-            response.raise_for_status()
-            return response.json()
+        response = await self.client.post(
+            f"{settings.MWS_SETTINGS.MWS_BASE_URL}/audio/transcriptions",
+            headers=self._auth_header,
+            data=data,
+            files=files,
+        )
+        response.raise_for_status()
+        return response.json()
+
+    async def close(self) -> None:
+        await self.client.aclose()
 
 
 mws_client = MWSClient()

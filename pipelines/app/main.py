@@ -1,6 +1,6 @@
 from fastapi import FastAPI, APIRouter
 
-from services.mws_client import mws_client
+from app.services.mws_client import mws_client
 
 app = FastAPI(title="Pipeline", version="1.0", description="OpenAI-like API")
 router = APIRouter(prefix="/api/v1", tags=["OpenAI-like API"])

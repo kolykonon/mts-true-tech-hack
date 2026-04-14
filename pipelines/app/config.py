@@ -2,6 +2,7 @@ import os
 
 from dotenv import load_dotenv
 from pydantic_settings import BaseSettings
+from urllib.parse import quote_plus
 
 load_dotenv()
 
@@ -16,24 +17,42 @@ class DBSettings(BaseSettings):
     PG_USER: str = os.getenv("POSTGRES_USER")
     PG_PASSWORD: str = os.getenv("POSTGRES_PASSWORD")
     PG_DB: str = os.getenv("POSTGRES_DB")
+    DATABASE_URL: str | None = os.getenv("DATABASE_URL")
 
     REDIS_HOST: str = os.getenv("REDIS_HOST")
     REDIS_PORT: str = os.getenv("REDIS_PORT")
-    REDIS_USER: str = os.getenv("REDIS_USER")
-    REDIS_PASSWORD: str = os.getenv("REDIS_PASSWORD")
+    REDIS_USER: str | None = os.getenv("REDIS_USER")
+    REDIS_PASSWORD: str | None = os.getenv("REDIS_PASSWORD")
     REDIS_DB: str = os.getenv("REDIS_DB")
+    REDIS_URL: str | None = os.getenv("REDIS_URL")
 
     QDRANT_URL: str = os.getenv("QDRANT_URL")
     QDRANT_PORT: str = os.getenv("QDRANT_PORT")
     QDRANT_COLLECTION: str = "user_memory"
 
     @property
-    def pg_url(self):
-        return f"{self.PG_USER}:{self.PG_PASSWORD}@{self.PG_HOST}:{self.PG_PORT}/{self.PG_DB}"
-
+    def pg_url(self) -> str:
+        if self.DATABASE_URL:
+            return self.DATABASE_URL
+        return (
+            f"postgresql+asyncpg://"
+            f"{quote_plus(self.PG_USER)}:{quote_plus(self.PG_PASSWORD)}"
+            f"@{self.PG_HOST}:{self.PG_PORT}/{self.PG_DB}"
+        )
+ 
     @property
-    def redis_url(self):
-        return f"{self.REDIS_USER}:{self.REDIS_PASSWORD}@{self.REDIS_HOST}:{self.REDIS_PORT}/{self.REDIS_DB}"
+    def redis_url(self) -> str:
+        if self.REDIS_URL:
+            return self.REDIS_URL
+
+        auth = ""
+        if self.REDIS_USER and self.REDIS_PASSWORD:
+            auth = f"{quote_plus(self.REDIS_USER)}:{quote_plus(self.REDIS_PASSWORD)}@"
+        elif self.REDIS_PASSWORD:
+            auth = f":{quote_plus(self.REDIS_PASSWORD)}@"
+
+        return f"redis://{auth}{self.REDIS_HOST}:{self.REDIS_PORT}/{self.REDIS_DB}"
+
 
 
 class MWSSettings(BaseSettings):

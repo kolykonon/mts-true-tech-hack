@@ -1,4 +1,3 @@
-# pipelines/app/services/db/models.py
 from __future__ import annotations
 
 import uuid

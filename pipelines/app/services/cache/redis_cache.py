@@ -9,7 +9,7 @@ from app.config import settings
 
 class RedisCache:
     def __init__(self) -> None:
-        self.r = redis.from_url(settings.DB_SETTINGS.REDIS_URL, decode_responses=True)
+        self.r = redis.from_url(settings.DB_SETTINGS.redis_url, decode_responses=True)
 
     async def get_json(self, key: str) -> Any | None:
         val = await self.r.get(key)

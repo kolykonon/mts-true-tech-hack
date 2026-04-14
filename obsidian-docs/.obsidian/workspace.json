@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "02-Architecture/AI Workspace Architecture.md",
+                "file": "10-Memory/Memory Services.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "AI Workspace Architecture"
+              "title": "Memory Services"
             }
           }
         ]
@@ -185,9 +185,12 @@
   },
   "active": "ae8ce39a3772ba31",
   "lastOpenFiles": [
+    "05-DevOps/CI_CD_Deployment_Runbook.md",
+    "02-Architecture/AI Workspace Architecture.md",
+    "10-Memory/Memory Services.md",
+    "10-Memory",
     "02-Architecture/Architecture.md",
     "02-Architecture/OpenWebUI Integration.md",
-    "02-Architecture/AI Workspace Architecture.md",
     "04-Implementation/Implementation Plan.md",
     "04-Implementation/Contributing.md",
     "Implementation Plan.md",
@@ -213,13 +216,10 @@
     "AI Workspace Architecture.md",
     "01_Architecure/Architecture.md",
     "01_Architecure/AI Workspace Architecture.md",
-    "01_Architecure",
     "Architecture.md",
     "Security and Privacy.md",
     "Testing and QA.md",
     "Requirements.md",
-    "Features Matrix.md",
-    "Deployment and Runbook.md",
-    "Demo Checklist.md"
+    "Features Matrix.md"
   ]
 }

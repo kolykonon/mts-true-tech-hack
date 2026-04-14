@@ -1,4 +1,3 @@
-# pipelines/app/services/vector/qdrant_store.py
 from __future__ import annotations
 
 from qdrant_client import AsyncQdrantClient
