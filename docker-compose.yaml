@@ -43,7 +43,7 @@ services:
       - QDRANT_PORT=6333
       - QDRANT_COLLECTION=user_memory
     depends_on:
-      redis:
+      postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
@@ -55,7 +55,7 @@ services:
     image: postgres:18
     container_name: postgres
     ports:
-      - "6379:6379"
+      - "5433:5432"
     volumes:
       - ./data/postgres:/var/lib/postgresql
       - ./infra/sql/init.sql:/docker-entrypoint-initdb.d
