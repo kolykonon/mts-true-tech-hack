@@ -51,6 +51,42 @@ async def chat_completions(
 
     model = prepared_body["model"]
     enriched_messages = prepared_body["messages"]
+    task = prepared_body.get("_task")
+
+    # --- Генерация/редактирование изображения через image endpoint MWS ---
+    if task in {"image_gen", "image_edit"}:
+        prompt = _extract_last_user_text(schema.messages)
+        image_url = await MWSRequestHandler.execute(
+            mws_client.generate_image(prompt=prompt, model=model),
+            operation="/images/generations",
+            model=model,
+        )
+        content = f"![generated image]({image_url})"
+
+        if schema.stream:
+            return StreamingResponse(
+                _stream_image_response(model=model, content=content),
+                media_type="text/event-stream",
+                headers={
+                    "Cache-Control": "no-cache",
+                    "X-Accel-Buffering": "no",
+                },
+            )
+
+        return CompletionsResponse(
+            id=uuid.uuid4().hex,
+            object="chat.completion",
+            created=int(time.time()),
+            model=model,
+            choices=[
+                Choice(
+                    index=0,
+                    message=Message(role="assistant", content=content),
+                    finish_reason="stop",
+                )
+            ],
+            usage=Usage(prompt_tokens=0, completion_tokens=0, total_tokens=0),
+        )
 
     # --- Стриминг ---
     if schema.stream:
@@ -141,3 +177,42 @@ async def _stream_response(
         }
         yield f"data: {json.dumps(error_chunk, ensure_ascii=False)}\n\n".encode()
         yield b"data: [DONE]\n\n"
+
+
+def _extract_last_user_text(messages) -> str:
+    for message in reversed(messages):
+        if message.role != "user":
+            continue
+        content = message.content
+        if isinstance(content, str):
+            return content
+        if isinstance(content, list):
+            text_parts: list[str] = []
+            for part in content:
+                if not isinstance(part, dict):
+                    continue
+                if part.get("type") == "text" and isinstance(part.get("text"), str):
+                    text_parts.append(part["text"])
+                if part.get("type") == "text" and isinstance(part.get("content"), str):
+                    text_parts.append(part["content"])
+            if text_parts:
+                return "\n".join(text_parts).strip()
+    return ""
+
+
+async def _stream_image_response(model: str, content: str):
+    chunk = {
+        "id": uuid.uuid4().hex,
+        "object": "chat.completion.chunk",
+        "created": int(time.time()),
+        "model": model,
+        "choices": [
+            {
+                "index": 0,
+                "delta": {"content": content},
+                "finish_reason": "stop",
+            }
+        ],
+    }
+    yield f"data: {json.dumps(chunk, ensure_ascii=False)}\n\n".encode()
+    yield b"data: [DONE]\n\n"

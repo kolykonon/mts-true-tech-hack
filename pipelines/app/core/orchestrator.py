@@ -182,6 +182,7 @@ class Orchestrator:
         # ── ШАГ 1: Маршрутизация ─────────────────────────────────────────
         decision = self.router.decide(body, previous_task=previous_task)
         body["model"] = decision.model
+        body["_task"] = decision.task.value
         self.logger.info("decision: task=%s model=%s", decision.task, decision.model)
 
         if route_key:
@@ -212,21 +213,25 @@ class Orchestrator:
                 self.logger.error("Memory FAILED: %s", e, exc_info=True)
 
             # 2.2 RAG
-            self.logger.info("STEP 2.2: RAG retrieval...")
-            try:
-                async with self.db_session_factory() as session:
-                    threshold = 0.50 if _is_explicit_rag(last_user_text) else 0.65
-                    doc_chunks = await self.doc_service.retrieve_relevant_chunks(
-                        user_id=user_id,
-                        query=last_user_text,
-                        limit=3,
-                        threshold=threshold,
-                    )
-                self.logger.info("RAG OK: %d chunks (threshold=%.2f)", len(doc_chunks), threshold)
-                for i, c in enumerate(doc_chunks):
-                    self.logger.info("  chunk[%d]: file=%r score=%.3f", i, c.filename, c.score)
-            except Exception as e:
-                self.logger.error("RAG FAILED: %s", e, exc_info=True)
+            run_rag = self._should_run_rag(last_user_text, body)
+            self.logger.info("STEP 2.2: RAG check run_rag=%s", run_rag)
+            if run_rag:
+                try:
+                    async with self.db_session_factory() as session:
+                        threshold = 0.50 if _is_explicit_rag(last_user_text) else 0.65
+                        doc_chunks = await self.doc_service.retrieve_relevant_chunks(
+                            user_id=user_id,
+                            query=last_user_text,
+                            limit=3,
+                            threshold=threshold,
+                        )
+                    self.logger.info("RAG OK: %d chunks (threshold=%.2f)", len(doc_chunks), threshold)
+                    for i, c in enumerate(doc_chunks):
+                        self.logger.info("  chunk[%d]: file=%r score=%.3f", i, c.filename, c.score)
+                except Exception as e:
+                    self.logger.error("RAG FAILED: %s", e, exc_info=True)
+            else:
+                self.logger.info("RAG SKIP: no explicit file/document intent")
 
             # 2.3 Веб-парсинг
             self.logger.info("STEP 2.3: URL extraction...")
@@ -249,12 +254,10 @@ class Orchestrator:
             # 2.4 Веб-поиск
             self.logger.info("STEP 2.4: web search check...")
             triggers = _needs_web_search(last_user_text)
-            no_rag = not doc_chunks
-            no_scrape = not scraped_data
-            need_search = triggers or (no_rag and no_scrape)
+            need_search = triggers
             self.logger.info(
-                "need_search=%s (triggers=%s no_rag=%s no_scrape=%s)",
-                need_search, triggers, no_rag, no_scrape,
+                "need_search=%s (triggers=%s)",
+                need_search, triggers,
             )
             if need_search:
                 self.logger.info("Running web search: %r", last_user_text[:80])
@@ -326,6 +329,21 @@ class Orchestrator:
         if len(stripped) > 800:
             return False
         return True
+
+    @staticmethod
+    def _should_run_rag(text: str, body: dict) -> bool:
+        if _is_explicit_rag(text):
+            return True
+
+        # OpenWebUI иногда отправляет references/files в features.
+        features = body.get("features")
+        if isinstance(features, dict):
+            files = features.get("files")
+            references = features.get("references")
+            if files or references:
+                return True
+
+        return False
 
     async def _load_previous_task(self, route_key: str) -> TaskType | None:
         if not self.route_cache:

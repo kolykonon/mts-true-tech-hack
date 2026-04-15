@@ -60,7 +60,11 @@ class FakeMemoryService:
 
 
 class FakeDocService:
+    def __init__(self) -> None:
+        self.calls = 0
+
     async def retrieve_relevant_chunks(self, **kwargs):
+        self.calls += 1
         return []
 
 
@@ -73,7 +77,11 @@ class FakeScraper:
 
 
 class FakeSearcher:
+    def __init__(self) -> None:
+        self.calls = 0
+
     async def search(self, query: str):
+        self.calls += 1
         return []
 
 
@@ -127,13 +135,15 @@ class TestOrchestratorRoutingState:
     def test_persists_user_message_to_memory(self):
         cache = FakeRouteCache()
         memory = FakeMemoryService()
+        docs = FakeDocService()
+        searcher = FakeSearcher()
         orchestrator = Orchestrator(
             router=Router(),
             context=Context(),
             memory_service=memory,
-            doc_service=FakeDocService(),
+            doc_service=docs,
             web_scraper=FakeScraper(),
-            web_searcher=FakeSearcher(),
+            web_searcher=searcher,
             db_session_factory=lambda: FakeSession(),
             route_cache=cache,
         )
@@ -150,5 +160,37 @@ class TestOrchestratorRoutingState:
             assert len(memory.saved) == 1
             assert memory.saved[0]["text"] == "Меня зовут Георгий, запомни это."
             assert memory.saved[0]["source"] == "chat_user"
+            assert docs.calls == 0
+            assert searcher.calls == 0
+
+        asyncio.run(_run())
+
+    def test_runs_rag_and_web_search_only_on_explicit_triggers(self):
+        cache = FakeRouteCache()
+        memory = FakeMemoryService()
+        docs = FakeDocService()
+        searcher = FakeSearcher()
+        orchestrator = Orchestrator(
+            router=Router(),
+            context=Context(),
+            memory_service=memory,
+            doc_service=docs,
+            web_scraper=FakeScraper(),
+            web_searcher=searcher,
+            db_session_factory=lambda: FakeSession(),
+            route_cache=cache,
+        )
+
+        body = {
+            "model": "router",
+            "messages": [
+                {"role": "user", "id": "msg-300", "content": "Посмотри в файле и найди в интернете критерии."},
+            ],
+        }
+
+        async def _run():
+            await orchestrator.process("user-1", body)
+            assert docs.calls == 1
+            assert searcher.calls == 1
 
         asyncio.run(_run())
