@@ -41,8 +41,6 @@ class DocumentService:
         self.chunker = chunker
         self.logger = logging.getLogger(f"{__name__}.DocumentService")
 
-    # ── индексация ────────────────────────────────────────────────────────
-
     async def index_document(
         self,
         session: AsyncSession,
@@ -50,14 +48,13 @@ class DocumentService:
         user_id: str,
         filename: str,
         content_type: str,
-        text: str,              # уже распарсенный текст (из parser.py)
+        text: str,
     ) -> uuid.UUID:
         """
         Сохраняет документ в Postgres, нарезает на чанки,
         векторизует каждый чанк и кладёт в Qdrant.
         Возвращает document_id.
         """
-        # 1) создаём документ в Postgres
         doc = await self.repo.create_document(
             session,
             user_id=user_id,
@@ -66,7 +63,6 @@ class DocumentService:
             size_bytes=len(text.encode("utf-8")),
         )
 
-        # 2) нарезаем на чанки
         chunks_text = self.chunker.split(text)
 
         if not chunks_text:
@@ -75,7 +71,6 @@ class DocumentService:
 
         self.logger.info("Indexing %s: %d chunks", filename, len(chunks_text))
 
-        # 3) сохраняем чанки в Postgres
         db_chunks = await self.repo.add_chunks(
             session,
             document_id=doc.id,
@@ -120,8 +115,6 @@ class DocumentService:
 
         self.logger.info("Indexed document %s (id=%s)", filename, doc.id)
         return doc.id
-
-    # ── поиск (RAG retrieval) ─────────────────────────────────────────────
 
     async def retrieve_relevant_chunks(
         self,
@@ -172,8 +165,6 @@ class DocumentService:
 
         return results
 
-    # ── удаление ──────────────────────────────────────────────────────────
-
     async def delete_document(
         self, session: AsyncSession, *, document_id: uuid.UUID, user_id: str
     ) -> bool:
@@ -181,8 +172,6 @@ class DocumentService:
         if deleted:
             await self.vectors.delete_document_chunks(document_id=str(document_id))
         return deleted
-
-    # ── список документов пользователя ───────────────────────────────────
 
     async def list_documents(self, session: AsyncSession, *, user_id: str) -> list[dict[str, Any]]:
         docs = await self.repo.list_user_documents(session, user_id)

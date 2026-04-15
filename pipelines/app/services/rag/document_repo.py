@@ -26,7 +26,7 @@ class DocumentRepo:
             size_bytes=size_bytes,
         )
         session.add(doc)
-        await session.flush()  # чтобы получить doc.id
+        await session.flush()
         return doc
 
     async def add_chunks(

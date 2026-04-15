@@ -105,8 +105,6 @@ class TextChunker:
 
         return sentences if sentences else [text.strip()]
 
-    # --- защита сокращений ---
-
     _ABBREVIATIONS = [
         "т.д", "т.е", "т.к", "т.п", "т.н", "т.о",
         "и.о", "г.н", "проф", "руб", "коп", "млн", "млрд", "тыс",
