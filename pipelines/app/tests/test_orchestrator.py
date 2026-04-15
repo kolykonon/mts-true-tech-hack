@@ -31,8 +31,32 @@ class FakeSession:
 
 
 class FakeMemoryService:
+    def __init__(self) -> None:
+        self.saved: list[dict] = []
+
     async def retrieve_relevant_facts(self, session, *, user_id: str, query: str, limit: int = 5):
         return []
+
+    async def save_fact(
+        self,
+        session,
+        *,
+        user_id: str,
+        text: str,
+        source: str = "auto",
+        kind: str = "fact",
+        metadata: dict | None = None,
+    ) -> str:
+        self.saved.append(
+            {
+                "user_id": user_id,
+                "text": text,
+                "source": source,
+                "kind": kind,
+                "metadata": metadata or {},
+            }
+        )
+        return "point-id"
 
 
 class FakeDocService:
@@ -90,5 +114,41 @@ class TestOrchestratorRoutingState:
             result = await orchestrator.process("user-1", body)
             assert result["model"] == "Qwen3-235B-A22B-Instruct-2507-FP8"
             assert cache.set_calls == []
+
+        asyncio.run(_run())
+
+    def test_route_key_falls_back_to_user_last_when_ids_absent(self):
+        key = Orchestrator._route_key(
+            "user-1",
+            {"messages": [{"role": "user", "content": "hello"}]},
+        )
+        assert key == "route:user-1:last"
+
+    def test_persists_user_message_to_memory(self):
+        cache = FakeRouteCache()
+        memory = FakeMemoryService()
+        orchestrator = Orchestrator(
+            router=Router(),
+            context=Context(),
+            memory_service=memory,
+            doc_service=FakeDocService(),
+            web_scraper=FakeScraper(),
+            web_searcher=FakeSearcher(),
+            db_session_factory=lambda: FakeSession(),
+            route_cache=cache,
+        )
+
+        body = {
+            "model": "router",
+            "messages": [
+                {"role": "user", "id": "msg-200", "content": "Меня зовут Георгий, запомни это."},
+            ],
+        }
+
+        async def _run():
+            await orchestrator.process("user-1", body)
+            assert len(memory.saved) == 1
+            assert memory.saved[0]["text"] == "Меня зовут Георгий, запомни это."
+            assert memory.saved[0]["source"] == "chat_user"
 
         asyncio.run(_run())

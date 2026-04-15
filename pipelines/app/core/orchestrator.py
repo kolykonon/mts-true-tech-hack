@@ -168,6 +168,9 @@ class Orchestrator:
             return body
 
         last_user_text = self._extract_last_user_text(messages)
+        self.logger.info("raw_last_user_text=%r", 
+            (messages[-1].get("content", "") if messages else "")[:80])
+        self.logger.info("extracted_last_user_text=%r", last_user_text[:80])
         self.logger.info("last_user_text=%r", last_user_text[:120] if last_user_text else "EMPTY")
 
         # ── Кэш маршрута ─────────────────────────────────────────────────
@@ -264,6 +267,23 @@ class Orchestrator:
                     self.logger.error("Web search FAILED: %s", e, exc_info=True)
                     web_results = None
 
+            # 2.5 Сохранение факта пользователя в долговременную память
+            if self._should_persist_memory(last_user_text):
+                self.logger.info("STEP 2.5: persisting user memory...")
+                try:
+                    async with self.db_session_factory() as session:
+                        await self.memory_service.save_fact(
+                            session,
+                            user_id=user_id,
+                            text=last_user_text,
+                            source="chat_user",
+                            kind="fact",
+                            metadata={"origin": "chat"},
+                        )
+                    self.logger.info("Memory persist OK")
+                except Exception as e:
+                    self.logger.error("Memory persist FAILED: %s", e, exc_info=True)
+
         # ── ШАГ 3: Инжект контекста ──────────────────────────────────────
         self.logger.info(
             "STEP 3: inject context memories=%d chunks=%d web=%s scraped=%s",
@@ -294,8 +314,18 @@ class Orchestrator:
                     chat_id = message_id
                     break
         if not chat_id:
-            return None
+            # Fallback, если OpenWebUI не передал ни chat_id, ни message.id.
+            return f"route:{user_id}:last"
         return f"route:{user_id}:{chat_id}"
+
+    @staticmethod
+    def _should_persist_memory(text: str) -> bool:
+        stripped = text.strip()
+        if len(stripped) < 8:
+            return False
+        if len(stripped) > 800:
+            return False
+        return True
 
     async def _load_previous_task(self, route_key: str) -> TaskType | None:
         if not self.route_cache:
@@ -331,12 +361,11 @@ class Orchestrator:
             if m.get("role") == "user":
                 c = m.get("content", "")
                 if isinstance(c, str):
-                    # Извлекаем реальный вопрос из обёртки OpenWebUI
-                    return _extract_real_user_query(c)
+                    return _extract_real_user_query(c)  # <- вызов должен быть здесь
                 if isinstance(c, list):
                     text = " ".join(
                         p.get("text", "") for p in c
                         if isinstance(p, dict) and p.get("type") == "text"
                     )
-                    return _extract_real_user_query(text)
+                    return _extract_real_user_query(text)  # <- и здесь
         return ""

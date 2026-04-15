@@ -18,12 +18,10 @@ class Context:
     ) -> list[dict]:
         sections: list[str] = []
 
-        # 1. Память пользователя
         if memories:
             mem_block = "\n".join(f"- {m}" for m in memories)
             sections.append(f"[ПАМЯТЬ О ПОЛЬЗОВАТЕЛЕ]\n{mem_block}")
 
-        # 2. Документы из RAG
         if doc_chunks:
             chunks_block = "\n\n".join(
                 f"[Фрагмент {i + 1} из '{c.filename}' (релевантность: {c.score:.2f})]:\n{c.text}"
@@ -36,54 +34,84 @@ class Context:
                 "Укажи, из какого файла взята информация."
             )
 
-        # 3. Результаты поиска в интернете
         if web_search_results:
-            search_block = "\n\n".join(
-                self._format_search_result(r) for r in web_search_results
-            )
+            search_items: list[str] = []
+            for r in web_search_results:
+                try:
+                    search_items.append(self._format_search_result(r))
+                except Exception:
+                    # Fallback for dict-like or unexpected inputs
+                    if isinstance(r, dict):
+                        title = r.get("title", "result")
+                        body = r.get("body", "")
+                        href = r.get("href", "")
+                    else:
+                        title = getattr(r, "title", "result")
+                        body = getattr(r, "body", str(r))
+                        href = getattr(r, "href", "")
+                    search_items.append(f"[{title}]: {body} (URL: {href})")
+            search_block = "\n\n".join(search_items)
             sections.append(
                 "[РЕЗУЛЬТАТЫ ПОИСКА В ИНТЕРНЕТЕ]\n"
-                "Система уже выполнила поиск в интернете. "
-                "Используй эти данные для ответа — не говори что не можешь искать.\n\n"
+                "Система уже выполнила поиск. Используй эти данные.\n\n"
                 + search_block
-                + "\n\nОтветь на основе этих данных. Укажи источники (URL)."
             )
 
-        # 4. Спарсенные страницы
         if scraped_texts:
-            scrap_block = "\n\n".join(
-                self._format_scraped_page(s) for s in scraped_texts
-            )
+            scrap_items: list[str] = []
+            for s in scraped_texts:
+                try:
+                    scrap_items.append(self._format_scraped_page(s))
+                except Exception:
+                    # Fallback for dict/str inputs
+                    if isinstance(s, dict):
+                        url = s.get("url", "<unknown>")
+                        text = s.get("text", "")
+                    else:
+                        url = getattr(s, "url", "<unknown>") if hasattr(s, "url") else "<unknown>"
+                        text = getattr(s, "text", str(s)) if hasattr(s, "text") else str(s)
+                    scrap_items.append(f"[Содержимое страницы {url}]:\n{text}")
+            scrap_block = "\n\n".join(scrap_items)
             sections.append(
                 "[СОДЕРЖИМОЕ ВЕБ-СТРАНИЦ]\n"
-                "Система уже загрузила содержимое страниц по указанным ссылкам. "
-                "Используй этот текст для ответа — не говори что не можешь открывать ссылки.\n\n"
+                "Система загрузила страницы. Используй этот текст.\n\n"
                 + scrap_block
             )
 
-        # 5. Правила форматирования
-        sections.append(
-            "[ПРАВИЛА ФОРМАТИРОВАНИЯ ОТВЕТА]\n"
-            "1. ВСЕГДА используй Markdown для форматирования текста.\n"
-            "2. Выделяй ключевые слова **жирным шрифтом**.\n"
-            "3. Используй заголовки (#, ##) для структурирования длинных ответов.\n"
-            "4. Любой программный код, команды консоли, JSON или SQL-запросы ОБЯЗАТЕЛЬНО "
-            "оборачивай в тройные обратные кавычки с указанием языка, например: "
-            "```python, ```json, ```sql, ```bash.\n"
-            "5. Для перечислений используй нумерованные (1., 2.) или ненумерованные (-) списки.\n"
-            "6. Если в ответе есть данные, представляй их в виде Markdown-таблиц, если уместно."
+        formatting_rule = (
+            "[ПРАВИЛА ФОРМАТИРОВАНИЯ]\n"
+            "Отвечай в Markdown. Код — в тройных бэктиках с языком."
         )
+        sections.append(formatting_rule)
 
-        system_content = "\n\n".join(sections)
+        if not sections:
+            return messages
+
+        context_block = "\n\n".join(sections)
         messages = list(messages)
 
-        if messages and messages[0].get("role") == "system":
-            messages[0] = {
-                **messages[0],
-                "content": messages[0]["content"] + "\n\n" + system_content,
-            }
-        else:
-            messages.insert(0, {"role": "system", "content": system_content})
+        # Находим последнее user-сообщение
+        for i in range(len(messages) - 1, -1, -1):
+            if messages[i].get("role") == "user":
+                content = messages[i].get("content", "")
+
+                if isinstance(content, str):
+                    # Добавляем контекст ПЕРЕД вопросом пользователя
+                    # чтобы он был виден в финальном промпте
+                    messages[i] = {
+                        **messages[i],
+                        "content": f"{context_block}\n\n---\n\n{content}",
+                    }
+                elif isinstance(content, list):
+                    # Для мультимодальных сообщений добавляем как text-парт
+                    messages[i] = {
+                        **messages[i],
+                        "content": [
+                            {"type": "text", "text": f"{context_block}\n\n---\n\n"},
+                            *content,
+                        ],
+                    }
+                break
 
         return messages
 
@@ -94,7 +122,6 @@ class Context:
     @staticmethod
     def _format_scraped_page(page: ScrapedPage) -> str:
         return f"[Содержимое страницы {page.url}]:\n{page.text}"
-
 
 context = Context()
 RAGContext = Context
