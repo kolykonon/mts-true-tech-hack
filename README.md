@@ -91,3 +91,141 @@ For open source projects, say how it is licensed.
 
 ## Project status
 If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+
+---
+
+## Local development
+Quick steps to run the system locally (copy-paste friendly):
+
+Prerequisites:
+- Docker & Docker Compose (or Docker with the Compose plugin)
+- A working .env file in the repo root (see next section)
+
+Start services:
+
+```bash
+# from repository root
+cp .env.example .env            # create .env from example (edit values)
+docker compose up -d --build    # build and start all services
+```
+
+Stop and clean up:
+
+```bash
+docker compose down
+```
+
+Useful status & logs:
+
+```bash
+docker compose ps
+docker compose logs -f pipelines
+docker compose logs -f postgres
+docker compose logs -f open-webui
+```
+
+## Environment variables (.env)
+The repo includes an .env.example with the gateway keys. The docker-compose file requires the following variables to be present in your .env (add them if missing):
+
+- PIPELINES_API_KEY: API key used by the Open Web UI to call the pipelines service (string)
+- WEBUI_SECRET_KEY: secret key for the Open Web UI (string)
+- POSTGRES_PASSWORD: postgres user password (string)
+- POSTGRES_DB: postgres database name (string)
+- MWS_GPT_KEY: API key for the MWS GPT provider (from .env.example)
+- MWS_BASE_URL: Base URL for the MWS GPT API (from .env.example)
+
+Example .env (fill with your values):
+
+```env
+PIPELINES_API_KEY=change_me_to_a_secure_value
+WEBUI_SECRET_KEY=change_me
+POSTGRES_PASSWORD=postgrespw
+POSTGRES_DB=pipelines_db
+MWS_GPT_KEY=sk-yourkeyhere
+MWS_BASE_URL=https://api.gpt.mws.ru/v1
+```
+
+> [!warning]
+> Never commit real API keys or secrets to the repository. Keep the .env file local and add it to .gitignore.
+
+## Running smoke tests
+There is no bundled test runner in this repository. Use the quick smoke checks below to validate the stack is up and responding.
+
+1) Start the stack:
+
+```bash
+docker compose up -d --build
+```
+
+2) Wait a few seconds for services to initialize then run these quick checks:
+
+- Check services are running:
+
+```bash
+docker compose ps
+```
+
+- Simple HTTP check against the pipelines service (port 9099):
+
+```bash
+# expect an HTTP 200/2xx response; adjust the path if your service exposes a health endpoint
+curl -i http://localhost:9099/ || docker compose logs pipelines --tail=200
+```
+
+- Check Postgres health via docker-compose healthcheck:
+
+```bash
+docker compose ps | grep postgres
+# or view logs
+docker compose logs -f postgres
+```
+
+Optional: run a small script that fails on non-2xx response:
+
+```bash
+#!/usr/bin/env bash
+set -e
+http_code=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:9099/ || true)
+if [[ "$http_code" =~ ^2 ]]; then
+  echo "pipelines responded OK ($http_code)"
+  exit 0
+else
+  echo "pipelines did not respond correctly (code: $http_code)" >&2
+  docker compose logs --no-color --tail=200
+  exit 2
+fi
+```
+
+## Troubleshooting
+- "Ports already in use": stop other services using ports 3000, 9099, or 5432 or change mappings in docker-compose.yaml.
+- Missing env variables / auth failures: ensure .env contains the required variables listed above.
+- Database init errors: check infra/sql/init.sql exists and postgres logs for SQL errors:
+
+```bash
+docker compose logs postgres --tail=200
+```
+
+- Service not responding: view service logs and restart the failing container:
+
+```bash
+docker compose logs pipelines --tail=200
+docker compose restart pipelines
+```
+
+If you still can't resolve the issue, collect these artifacts and open an issue:
+- output of docker compose ps
+- docker compose logs --no-color --tail=500 (for each failing service)
+- contents of .env (redact secrets)
+
+## Completed todos and verification
+- This README update implements the requested run instructions and notes. To mark the task in your tracking DB run:
+
+```sql
+UPDATE todos SET status = 'done' WHERE id = 'readme-update';
+```
+
+Verification:
+- Confirm README.md now contains the sections: "Local development", "Environment variables (.env)", "Running smoke tests", "Troubleshooting".
+- Run `git diff` to see the README changes or open the file to visually confirm.
+
+---

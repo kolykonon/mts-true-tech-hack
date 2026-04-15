@@ -1,1 +1,8 @@
 .DS_Store
+pipelines/.env
+.idea
+.vscode
+__pycache__
+data
+.pytest_cache
+.env
