@@ -4,8 +4,8 @@ from pathlib import Path
 sys.path.append(str(Path(__file__).parent.parent))
 
 import pytest
-from app.core.config import Settings
-from app.services.router_service import Router
+from pipelines.app.config import Settings
+from app.core.router import Router
 
 
 @pytest.fixture()

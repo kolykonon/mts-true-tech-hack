@@ -1,21 +1,20 @@
-from typing import Optional, Dict, Any, List
-
-from pydantic import BaseModel
+from typing import Optional, Dict, Any, List, Union
+from pydantic import BaseModel, field_validator
 
 
 class MessageSchema(BaseModel):
     role: str
-    content: str
+    content: Union[str, list]
 
 
 class RequestSchema(BaseModel):
     model: str
     messages: list[MessageSchema]
-    temperature: float = None
+    temperature: float = 0.7
     max_tokens: Optional[int] = None
-    n: Optional[int]
-    presence_penalty: Optional[float] = None
-    frequency_penalty: Optional[float] = None
+    n: Optional[int] = 1
+    presence_penalty: Optional[float] = 0.0
+    frequency_penalty: Optional[float] = 0.0
 
 
 class Message(BaseModel):
@@ -33,6 +32,21 @@ class Usage(BaseModel):
     prompt_tokens: int
     completion_tokens: int
     total_tokens: int
+
+    @classmethod
+    def from_mws(cls, raw: dict) -> "Usage":
+        """
+        Нормализует ответ MWS: он может вернуть
+        response_tokens вместо completion_tokens.
+        """
+        return cls(
+            prompt_tokens=raw.get("prompt_tokens", 0),
+            completion_tokens=(
+                raw.get("completion_tokens")
+                or raw.get("response_tokens", 0)
+            ),
+            total_tokens=raw.get("total_tokens", 0),
+        )
 
 
 class CompletionsResponse(BaseModel):
@@ -82,7 +96,7 @@ class ErrorResponse(BaseModel):
 class OpenWebUIMessage(BaseModel):
     id: Optional[str] = None
     role: str
-    content: str
+    content: Union[str, list]  # <- list для VLM
     parentId: Optional[str] = None
     childrenIds: Optional[List[str]] = None
     timestamp: Optional[int] = None
@@ -101,5 +115,5 @@ class OpenWebUIChatRequest(BaseModel):
     temperature: Optional[float] = 0.7
     max_tokens: Optional[int] = None
     n: Optional[int] = 1
-    presence_penalty: Optional[float] = 0
-    frequency_penalty: Optional[float] = 0
+    presence_penalty: Optional[float] = 0.0
+    frequency_penalty: Optional[float] = 0.0

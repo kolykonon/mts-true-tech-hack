@@ -35,7 +35,9 @@ class QdrantStore:
     async def _ensure_one(self, name: str, vector_size: int) -> None:
         try:
             await self.client.get_collection(name)
-        except Exception:
+        except Exception as exc:
+            if "doesn't exist" not in str(exc).lower() and "not found" not in str(exc).lower():
+                raise
             await self.client.create_collection(
                 collection_name=name,
                 vectors_config=VectorParams(size=vector_size, distance=Distance.COSINE),
@@ -45,6 +47,7 @@ class QdrantStore:
     async def upsert_memory(
         self, *, point_id: str, user_id: str, vector: list[float], payload: dict[str, Any]
     ) -> None:
+        await self.ensure_collection(vector_size=len(vector))
         await self.client.upsert(
             collection_name=self.collection,
             points=[
@@ -98,6 +101,7 @@ class QdrantStore:
         )
 
     async def search_memory(self, *, user_id: str, query_vector: list[float], limit: int):
+        await self.ensure_collection(vector_size=len(query_vector))
         return await self._search_points(
             collection_name=self.collection,
             query_vector=query_vector,

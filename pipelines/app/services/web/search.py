@@ -3,7 +3,7 @@ from __future__ import annotations
 import asyncio
 import logging
 
-from duckduckgo_search import DDGS
+from ddgs import DDGS
 
 from app.services.web.models import WebSearchResult
 

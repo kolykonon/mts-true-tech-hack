@@ -3,7 +3,7 @@ from fastapi import APIRouter
 from app.core.handlers import MWSRequestHandler
 from app.core.schemas import RequestSchema
 from app.services.mws_service import mws_client
-from app.services.router_service import router
+from app.core.router import router
 
 image_router = APIRouter()
 

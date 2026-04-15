@@ -4,9 +4,7 @@ from dotenv import load_dotenv
 from pydantic_settings import BaseSettings
 from urllib.parse import quote_plus
 
-load_dotenv(
-    dotenv_path="C:\\Users\Николай\Documents\Portfolio\Hackatons\task-repo\.env"
-)
+load_dotenv()
 
 
 class DBSettings(BaseSettings):

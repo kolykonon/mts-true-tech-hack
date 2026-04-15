@@ -1,0 +1,94 @@
+from __future__ import annotations
+
+import asyncio
+
+from app.core.context import Context
+from app.core.orchestrator import Orchestrator
+from app.core.router import Router, TaskType
+
+
+class FakeRouteCache:
+    def __init__(self, stored: dict | None = None) -> None:
+        self.stored = stored
+        self.get_calls: list[str] = []
+        self.set_calls: list[tuple[str, dict, int]] = []
+
+    async def get_json(self, key: str):
+        self.get_calls.append(key)
+        return self.stored
+
+    async def set_json(self, key: str, value, ttl_seconds: int) -> None:
+        self.set_calls.append((key, value, ttl_seconds))
+        self.stored = value
+
+
+class FakeSession:
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, exc_type, exc, tb):
+        return False
+
+
+class FakeMemoryService:
+    async def retrieve_relevant_facts(self, session, *, user_id: str, query: str, limit: int = 5):
+        return []
+
+
+class FakeDocService:
+    async def retrieve_relevant_chunks(self, **kwargs):
+        return []
+
+
+class FakeScraper:
+    def extract_urls(self, text: str):
+        return []
+
+    async def scrape(self, url: str):
+        return None
+
+
+class FakeSearcher:
+    async def search(self, query: str):
+        return []
+
+
+class TestOrchestratorRoutingState:
+    def test_route_key_falls_back_to_first_message_id(self):
+        key = Orchestrator._route_key(
+            "user-1",
+            {"messages": [{"id": "msg-001"}, {"id": "msg-002"}]},
+        )
+
+        assert key == "route:user-1:msg-001"
+
+    def test_internal_openwebui_request_does_not_overwrite_route_state(self):
+        cache = FakeRouteCache(stored={"task": "image_gen"})
+        orchestrator = Orchestrator(
+            router=Router(),
+            context=Context(),
+            memory_service=FakeMemoryService(),
+            doc_service=FakeDocService(),
+            web_scraper=FakeScraper(),
+            web_searcher=FakeSearcher(),
+            db_session_factory=lambda: FakeSession(),
+            route_cache=cache,
+        )
+
+        body = {
+            "model": "router",
+            "messages": [
+                {
+                    "role": "user",
+                    "id": "msg-100",
+                    "content": "### Guidelines:\nPlease generate a title for this chat.",
+                }
+            ],
+        }
+
+        async def _run():
+            result = await orchestrator.process("user-1", body)
+            assert result["model"] == "Qwen3-235B-A22B-Instruct-2507-FP8"
+            assert cache.set_calls == []
+
+        asyncio.run(_run())

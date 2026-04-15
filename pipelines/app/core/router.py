@@ -1,7 +1,9 @@
+from dataclasses import dataclass
+from enum import Enum
 import re
 from typing import Any, AnyStr
 
-from app.core.config import settings
+from app.config import settings
 
 _IMAGE_GEN_PATTERNS = [
     r"\bнарисуй\b",
@@ -29,6 +31,19 @@ _IMAGE_EDIT_PATTERNS = [
     r"\bулучши\b",
     r"\bретуш\b",
 ]
+
+class TaskType(str, Enum):
+    MANUAL = "manual"
+    TEXT = "text"
+    VISION = "vision"
+    IMAGE_GEN = "image_gen"
+    IMAGE_EDIT = "image_edit"
+
+@dataclass(frozen=True)
+class RouteDecision:
+    task: TaskType
+    model: str
+
 
 
 class Router:
@@ -72,19 +87,16 @@ class Router:
         return ""
 
     def _has_image(self, messages: list[dict[str, Any]]) -> bool:
-        user_msg = self._last_user_message(messages)
-        if not user_msg:
-            return False
-
-        content = user_msg.get("content")
-        if not isinstance(content, list):
-            return False
-
-        for prompt in content:
-            if not isinstance(prompt, dict):
+        for message in reversed(messages):
+            content = message.get("content")
+            if not isinstance(content, list):
                 continue
-            if prompt.get("type") == "image_url":
-                return True
+
+            for prompt in content:
+                if not isinstance(prompt, dict):
+                    continue
+                if prompt.get("type") == "image_url":
+                    return True
         return False
 
     @staticmethod
@@ -100,26 +112,62 @@ class Router:
                 return True
         return False
 
-    def decide(self, body: dict[str, Any]) -> str:
+    @staticmethod
+    def _should_reuse_previous_task(text: str, previous_task: TaskType | None) -> bool:
+        if previous_task not in {TaskType.VISION, TaskType.IMAGE_GEN, TaskType.IMAGE_EDIT}:
+            return False
+
+        if len(text.strip()) <= 40:
+            return True
+
+        follow_up_markers = [
+            r"\bещ[её]\b",
+            r"\bещ[её]\s+раз\b",
+            r"\bснова\b",
+            r"\bпродолжи\b",
+            r"\bпродолжай\b",
+            r"\bтак\s+же\b",
+            r"\bкак\s+раньше\b",
+            r"\bтот\s+же\b",
+            r"\bпоменяй\b",
+            r"\bизмени\b",
+            r"\bсделай\s+ещ[её]\b",
+            r"\bagain\b",
+            r"\bsame\b",
+            r"\bcontinue\b",
+        ]
+        return any(re.search(pattern, text.lower()) for pattern in follow_up_markers)
+
+    def decide(
+        self,
+        body: dict[str, Any],
+        previous_task: TaskType | None = None,
+    ) -> RouteDecision:
         requested_model = body.get("model") or "router"
         messages = self._get_messages(body)
         if requested_model != "router":
-            return requested_model
+            return RouteDecision(task=TaskType.MANUAL, model=requested_model)
 
         user_msg = self._last_user_message(messages) or {}
         text = self._extract_text_from_user_message(user_msg)
         has_img = self._has_image(messages)
 
         if has_img and self._match_any(text, _IMAGE_EDIT_PATTERNS):
-            return settings.MWS_SETTINGS.IMAGE_GEN_MODEL
+            return RouteDecision(task=TaskType.IMAGE_EDIT, model=settings.MWS_SETTINGS.IMAGE_GEN_MODEL)
 
         if has_img:
-            return settings.MWS_SETTINGS.VLM_MODEL
+            return RouteDecision(task=TaskType.VISION, model=settings.MWS_SETTINGS.VLM_MODEL)
 
         if self._match_any(text, _IMAGE_GEN_PATTERNS):
-            return settings.MWS_SETTINGS.IMAGE_GEN_MODEL
+            return RouteDecision(task=TaskType.IMAGE_GEN, model=settings.MWS_SETTINGS.IMAGE_GEN_MODEL)
 
-        return settings.MWS_SETTINGS.LLM_MODEL
+        if self._should_reuse_previous_task(text, previous_task):
+            if previous_task == TaskType.VISION:
+                return RouteDecision(task=TaskType.VISION, model=settings.MWS_SETTINGS.VLM_MODEL)
+            if previous_task in {TaskType.IMAGE_GEN, TaskType.IMAGE_EDIT}:
+                return RouteDecision(task=previous_task, model=settings.MWS_SETTINGS.IMAGE_GEN_MODEL)
+
+        return RouteDecision(task=TaskType.TEXT, model=settings.MWS_SETTINGS.LLM_MODEL)
 
 
 router = Router()

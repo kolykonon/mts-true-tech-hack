@@ -6,7 +6,7 @@ from typing import Optional
 
 from app.config import settings
 from app.services.cache.redis_cache import RedisCache
-from app.services.mws_client import MWSClient
+from app.services.mws_service import MWSClient
 
 class EmbeddingService:
     def __init__(self, cache: Optional[RedisCache] = None) -> None:
