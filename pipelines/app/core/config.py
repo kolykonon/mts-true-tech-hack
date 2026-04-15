@@ -4,7 +4,9 @@ from dotenv import load_dotenv
 from pydantic_settings import BaseSettings
 from urllib.parse import quote_plus
 
-load_dotenv()
+load_dotenv(
+    dotenv_path="C:\\Users\Николай\Documents\Portfolio\Hackatons\task-repo\.env"
+)
 
 
 class DBSettings(BaseSettings):
@@ -63,9 +65,9 @@ class MWSSettings(BaseSettings):
     MWS_BASE_URL: str = "https://api.gpt.mws.ru/v1"
     MWS_API_KEY: str = os.getenv("MWS_API_KEY")
 
-    LLM_MODEL: str = "mws-gpt-4o"
+    LLM_MODEL: str = "Qwen3-235B-A22B-Instruct-2507-FP8"
     VLM_MODEL: str = "mws-gpt-4o-vision"
-    IMAGE_GEN_MODEL: str = "mws-dall-e-3"
+    IMAGE_GEN_MODEL: str = "qwen-image-lightning"
     ASR_MODEL: str = "mws-whisper-large"
     TTS_MODEL: str = "mws-tts-1"
     EMBEDDING_MODEL: str = "bge-m3"
